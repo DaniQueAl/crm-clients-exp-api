@@ -1,0 +1,7 @@
+# Properties common to ALL environments.
+# Environment-specific values go in config-<env>.yaml; sensitive values in config-secure-<env>.yaml
+
+api:
+  name: "crm-clients-exp-api"
+  version: "v1"
+  basePath: "/api/v1"

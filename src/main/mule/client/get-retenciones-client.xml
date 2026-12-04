@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<sub-flow name="get-retenciones-clientSub_Flow" doc:id="44b01305-29c8-4066-a1b2-5c451a50fbe9" >
+		<http:request doc:name="Request crm-clientes-prc-api" doc:id="2206c500-82e9-4978-977b-0711a9a35024" path="#[attributes.uriParams.clienteId ++ p('prc.retenciones.path')]" config-ref="prc-http-request-config">
+			<http:headers ><![CDATA[#[%dw 2.0
+output application/java
+---
+{
+    "client_id": Mule::p('secure::prc.auth.clientId'),
+    "client_secret": Mule::p('secure::prc.auth.clientSecret')
+}]]]></http:headers>
+			<http:query-params ><![CDATA[#[output application/java
+---
+{
+	"size" : attributes.queryParams.size,
+	"page" : attributes.queryParams.page
+}]]]></http:query-params>
+			<http:response-validator >
+				<http:success-status-code-validator values="200,400,404,408,500" />
+			</http:response-validator>
+		</http:request>
+	</sub-flow>
+</mule>

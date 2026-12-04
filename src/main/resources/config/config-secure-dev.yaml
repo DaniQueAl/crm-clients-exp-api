@@ -1,0 +1,8 @@
+# SENSITIVE properties for environment: DEV
+# Every real value must be encrypted with the environment key: "![encryptedValue]"
+# (see README, "Secure properties" section). They are read with the secure:: prefix
+
+prc:
+  auth:
+    clientId: "![wdcfzX6Kfy1fwKXU7+7/gY4Mp60iZ0pBpsGq7Dx/bkcMsekslMj2mmFTVMA3Ir2w]"
+    clientSecret: "![QwdOFJbz3bxYBvzv3vxZ0w0pGPLYkIXMgUw18rQuWlQrTNfGZ1//OTCKC2TUi/k5]"

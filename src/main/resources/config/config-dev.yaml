@@ -1,0 +1,22 @@
+# NON-sensitive properties for environment: DEV
+
+api:
+  autodiscovery: "21335380"
+  
+http:
+  protocol: "HTTPS"
+  host: "0.0.0.0"
+  port: "8081"
+  
+prc:
+  protocol: "HTTPS"
+  host: " https://clientes-prc-api-dev-sv8bi0.ee5no5.usa-e1.cloudhub.io"
+  port: "443"
+  basePath: "/api/clientes"
+  abonos:
+    path: "/abonos"
+  deudas:
+    path: "/deudas"
+  retenciones:
+    path: "/retenciones"
+  responseTimeout: "30000"

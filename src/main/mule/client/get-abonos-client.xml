@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<sub-flow name="get-abonos-clientSub_Flow" doc:id="d6876706-746b-411f-b570-56e246973aee" >
+		<http:request doc:name="Request crm-clientes-prc-api" doc:id="c84d871f-fc2e-4f12-b2bf-7d206f9db2ad" config-ref="prc-http-request-config" path="#[attributes.uriParams.clienteId ++ p('prc.abonos.path')]">
+			<http:headers ><![CDATA[#[%dw 2.0
+output application/java
+---
+{
+    "client_id": Mule::p('secure::prc.auth.clientId'),
+    "client_secret": Mule::p('secure::prc.auth.clientSecret')
+}]]]></http:headers>
+			<http:query-params ><![CDATA[#[output application/java
+---
+{
+	"size" : attributes.queryParams.size,
+	"page" : attributes.queryParams.page,
+	"fecha-fin" : attributes.queryParams.fecha-fin,
+	"fecha-inicio" : attributes.queryParams.fecha-inicio,
+	"medio-pago" : attributes.queryParams.medio-pago,
+	"cuenta-corriente" : attributes.queryParams.cuenta-corriente
+}]]]></http:query-params>
+			<http:response-validator >
+				<http:success-status-code-validator values="200,400,404,408,500" />
+			</http:response-validator>
+		</http:request>
+	</sub-flow>
+</mule>

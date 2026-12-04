@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <flow name="crm-clientes-exp-api-main">
+        <http:listener config-ref="crm-clientes-exp-api-httpListenerConfig" path="/api/v1/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="crm-clientes-exp-api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="crm-clientes-exp-api-console">
+        <http:listener config-ref="crm-clientes-exp-api-httpListenerConfig" path="/api/v1/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="crm-clientes-exp-api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="get:\clientes\(clienteId)\abonos:crm-clientes-exp-api-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="clienteId">attributes.uriParams.'clienteId'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  meta: {
+    "_clienteId": "99999999-9",
+    "_msgId": "c1a7e0b2-5d3f-4b8a-9e21-6f4d2c8b1a90",
+    "_rqDateTime": "2026-11-12T10:15:30",
+    "_transactionId": "7d0f6a52-3c1e-4b8e-9a51-2f6c1d0b9e11",
+    "_version": "1.0.0"
+  },
+  data: {
+    abonosPorDia: [
+      {
+        fecha: "2026-09-05",
+        montoAbono: 133800,
+        comisionAbono: 1619,
+        ivaAbono: 308,
+        montoAnulacion: 0,
+        comisionAnulacion: 0,
+        ivaAnulacion: 0,
+        montoCobro: 0,
+        ivaCobro: 0,
+        totalAbono: 131873
+      }
+    ],
+    abonosPorComercio: [
+      {
+        codigoComercio: "03201",
+        nombreFantasia: "COMERCIO EJEMPLO",
+        totalAbonos: 131873
+      }
+    ]
+  },
+  "_pagination": {
+    page: 1,
+    size: 20,
+    length: 1
+  }
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+		<flow-ref doc:name="Flow Reference" doc:id="e9f62fba-b122-4ff7-90b6-b8cf5a279d3d" name="get-abonos-handlerSub_Flow"/>
+    </flow>
+    <flow name="get:\clientes\(clienteId)\deudas:crm-clientes-exp-api-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="clienteId">attributes.uriParams.'clienteId'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  meta: {
+    "_clienteId": "99999999-9",
+    "_msgId": "c1a7e0b2-5d3f-4b8a-9e21-6f4d2c8b1a90",
+    "_rqDateTime": "2026-11-12T10:15:30",
+    "_transactionId": "7d0f6a52-3c1e-4b8e-9a51-2f6c1d0b9e11",
+    "_version": "1.0.0"
+  },
+  data: {
+    deudas: [
+      {
+        tipoDeuda: "Ret. Txs.",
+        numeroOperacion: 577291603810,
+        montoMoraPesos: 24500,
+        montoMoraDolar: 3,
+        diasMora: 64,
+        fechaVencimiento: "2026-09-08",
+        tramoDeuda: "TRAMO 61 A 90",
+        idRetencion: 35,
+        retencion: "SERVICIO TBK(POR FACTURAR)",
+        codigoProducto: "CR",
+        idComercio: "03201"
+      }
+    ]
+  },
+  "_pagination": {
+    page: 1,
+    size: 20,
+    length: 1
+  }
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+		<flow-ref doc:name="Flow Reference" doc:id="c3dfb012-c5a8-42a7-83a9-c323e7ee19c9" name="get-deudas-handlerSub_Flow"/>
+    </flow>
+    <flow name="get:\clientes\(clienteId)\retenciones:crm-clientes-exp-api-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="clienteId">attributes.uriParams.'clienteId'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  meta: {
+    "_clienteId": "99999999-9",
+    "_msgId": "c1a7e0b2-5d3f-4b8a-9e21-6f4d2c8b1a90",
+    "_rqDateTime": "2026-11-12T10:15:30",
+    "_transactionId": "7d0f6a52-3c1e-4b8e-9a51-2f6c1d0b9e11",
+    "_version": "1.0.0"
+  },
+  data: {
+    retenciones: [
+      {
+        fechaRetencion: "2026-10-14",
+        motivoRetencion: "Embargo",
+        montoRetencion: 250000
+      }
+    ]
+  },
+  "_pagination": {
+    page: 1,
+    size: 20,
+    length: 1
+  }
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+		<flow-ref doc:name="Flow Reference" doc:id="4b44aa7c-7c38-43b6-b841-9671a5746dea" name="get-retenciones-handlerSub_Flow"/>
+    </flow>
+    <flow name="get:\health:crm-clientes-exp-api-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  timestamp: "2026-11-17T10:15:30.000Z",
+  status: 500,
+  error: "Internal Server Error",
+  message: "An unexpected error occurred while processing the request.",
+  correlationId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+</mule>
