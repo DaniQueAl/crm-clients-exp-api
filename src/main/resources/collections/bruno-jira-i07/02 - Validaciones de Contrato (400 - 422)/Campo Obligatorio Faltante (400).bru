@@ -1,0 +1,63 @@
+meta {
+  name: Campo Obligatorio Faltante (400)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/incidentes
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "numeroCaso": "{{case_id}}",
+    "proyectoJira": "SERINCIPRU",
+    "tipoTicket": "Incidente",
+    "resumen": "[PRUEBA 400] Solicitud sin campos obligatorios",
+    "impactos": "Sin impacto, caso de prueba de validacion.",
+    "clienteAfectado": "PSP",
+    "tipoMitigante": "Operacional",
+    "fechaOcurrenciaIni": "2026-11-27T03:00:00-03:00",
+    "fechaOcurrenciaFin": "2026-11-27T05:30:00-03:00"
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+
+  const body = res.getBody();
+
+  test("estructura ErrorResponse", function () {
+    expect(body).to.have.property("timestamp");
+    expect(body).to.have.property("status");
+    expect(body.status).to.equal(400);
+    expect(body).to.have.property("error");
+    expect(body).to.have.property("message").that.is.not.empty;
+    expect(body).to.have.property("correlationId").that.is.not.empty;
+  });
+
+  test("sin exponer detalles internos", function () {
+    const raw = JSON.stringify(body);
+    expect(raw).to.not.match(/atlassian|jira\.|secure::|password/i);
+  });
+}
+
+docs {
+  CA 4 (NCS-387): falta un campo obligatorio del contrato IncidenteRequest
+  (se omiten descripcion, servicioAfectado y descripcionMitigante requeridos
+  por Jira; descripcion y servicioAfectado son required en el OAS).
+
+  La API debe rechazar con 400 (ErrorResponse estandar: timestamp, status,
+  error, message, correlationId) SIN invocar a Jira.
+
+  Si el backend responde 422 en lugar de 400, verificar la validacion de
+  campos obligatorios del handler (diferencia APIkit vs validacion de negocio).
+}

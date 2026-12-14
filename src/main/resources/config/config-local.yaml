@@ -12,11 +12,22 @@ prc:
   protocol: "HTTP"
   host: "localhost"
   port: "8082"
-  basePath: "/api/clientes"
+  basePath: "/api/v1/clientes"
   abonos:
     path: "/abonos"
   deudas:
     path: "/deudas"
   retenciones:
     path: "/retenciones"
+  incidentes:
+    path: "/incidentes"
   responseTimeout: "30000"
+  # Solo DEV/mock: propagar X-Mock-Status del consumidor hacia la PRC (insumo escenarios mock I-03)
+  allowMockStatus: "true"
+  
+  inc:
+    protocol: "HTTP"
+    host: "localhost"
+    port: "8084"
+    basePath: "/api/v1/incidentes"
+    responseTimeout: "30000"

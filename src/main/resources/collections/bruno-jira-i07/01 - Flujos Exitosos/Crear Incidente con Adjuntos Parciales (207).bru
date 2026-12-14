@@ -1,0 +1,109 @@
+meta {
+  name: Crear Incidente con Adjuntos Parciales (207)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/incidentes
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "numeroCaso": "{{case_id}}",
+    "proyectoJira": "SERINCIPRU",
+    "tipoTicket": "Incidente",
+    "resumen": "[PRUEBA API 207] Falla en terminal POS con adjunto defectuoso",
+    "descripcion": "Terminal IM30 no responde desde las 09:00. Se adjunta evidencia con un contentVersionId invalido para provocar la carga parcial.",
+    "servicioAfectado": {
+      "nivel1": "AUTOSERVICIO",
+      "nivel2": "IM30 - Serial/Usb"
+    },
+    "impactos": "Comercio afectado sin comprobante de venta electronico.",
+    "clienteAfectado": "Ecommerce",
+    "tipoMitigante": "No Aplica",
+    "fechaOcurrenciaIni": "2026-12-01T09:00:00-03:00",
+    "fechaOcurrenciaFin": "2026-12-01T09:45:00-03:00",
+    "adjuntos": [
+      {
+        "contentVersionId": "068Hn00000XyZabIAF",
+        "nombreArchivo": "captura.png"
+      },
+      {
+        "contentVersionId": "068INVALID000000TEST",
+        "nombreArchivo": "evidencia-invalida.png"
+      }
+    ]
+  }
+}
+
+script:post-response {
+  // El ticket SI se crea en 207: encadena el issueKey para el reenvio selectivo
+  if (res.getStatus() === 201 || res.getStatus() === 207) {
+    const body = res.getBody();
+    if (body && body.data && body.data.issueKey) {
+      bru.setEnvVar("issue_key", body.data.issueKey);
+    }
+  }
+}
+
+tests {
+  test("status 207", function () {
+    expect(res.getStatus()).to.equal(207);
+  });
+
+  const body = res.getBody();
+
+  test("estructura meta", function () {
+    expect(body).to.have.property("meta");
+    expect(body.meta).to.have.property("_msgId");
+    expect(body.meta).to.have.property("_rqDateTime");
+    expect(body.meta).to.have.property("_transactionId");
+    expect(body.meta).to.have.property("_version");
+  });
+
+  test("ticket creado a pesar del fallo parcial", function () {
+    expect(body.data).to.have.property("issueKey");
+    expect(body.data.issueKey).to.match(/^[A-Za-z][A-Za-z0-9]*-[0-9]+$/);
+    expect(body.data).to.have.property("issueId");
+  });
+
+  test("estado individual por adjunto", function () {
+    expect(body.data.adjuntos).to.be.an("array").that.has.lengthOf(2);
+    const adjuntoInvalido = body.data.adjuntos.find(function (adjunto) {
+      return adjunto.contentVersionId === "068INVALID000000TEST";
+    });
+    expect(adjuntoInvalido, "el adjunto invalido debe venir en la respuesta").to.not.be.undefined;
+    expect(adjuntoInvalido.estado).to.equal("ERROR");
+    expect(adjuntoInvalido).to.have.property("detalle").that.is.not.empty;
+  });
+
+  test("header X-Correlation-ID", function () {
+    expect(res.getHeader("x-correlation-id")).to.not.be.empty;
+  });
+}
+
+docs {
+  CA 3 (NCS-387): el ticket se crea en Jira (issueKey generado) pero al menos un
+  adjunto falla -> HTTP 207 Multi-Status con el estado individual de cada archivo.
+
+  Estrategia del caso de prueba: se envian 2 adjuntos, el segundo usa un
+  contentVersionId inexistente en Salesforce para forzar el estado ERROR.
+  La respuesta debe incluir el array data.adjuntos con:
+    - estado: OK | ERROR por cada archivo
+    - detalle: descripcion del fallo cuando estado = ERROR
+
+  El script post-response guarda el issueKey igualmente (el ticket existe) para
+  poder reenviar solo el adjunto fallido con "Subir Adjunto a Incidente (201)".
+
+  NOTA: si el backend valida los contentVersionId ANTES de crear el ticket y
+  responde 400/422, ajustar el contentVersionId invalido por uno real que falle
+  en la carga hacia Jira (ej. archivo que supere el tamano maximo, punto abierto
+  S5 del contrato I-07).
+}

@@ -1,0 +1,24 @@
+vars {
+  base_url: base_url_dev_placeholder
+  client_id: client_id_placeholder
+  case_id: 00001234
+  issue_key: SERINCIPRU-123
+}
+
+vars:secret {
+  client_secret: client_secret_placeholder
+  jira_api_key: jira_api_key_placeholder
+}
+
+docs {
+  Ambiente DEV - CloudHub deployment de crm-clientes-exp-api.
+
+  Reemplazar los placeholders antes de ejecutar:
+    - base_url: URL del worker DEV (ej. https://crm-clientes-exp-api-dev-<hash>.<region>.cloudhub.io/api/v1)
+    - client_id / client_secret: credenciales de la aplicacion contratada en API Manager (ambiente DEV).
+    - jira_api_key: no se envia a la EXP (viaja por referencia contentVersionId); se conserva
+      para diagnostico de la cuenta de servicio de Jira.
+
+  issue_key se sobrescribe automaticamente al ejecutar
+  "Crear Incidente Jira (201)" o "Crear Incidente con Adjuntos Parciales (207)".
+}

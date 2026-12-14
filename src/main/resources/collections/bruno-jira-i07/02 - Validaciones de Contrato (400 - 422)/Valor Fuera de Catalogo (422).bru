@@ -1,0 +1,79 @@
+meta {
+  name: Valor Fuera de Catalogo (422)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/incidentes
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "numeroCaso": "{{case_id}}",
+    "proyectoJira": "SERINCIPRU",
+    "tipoTicket": "Incidente",
+    "resumen": "[PRUEBA 422] clienteAfectado fuera de catalogo",
+    "descripcion": "Caso de prueba con un valor de clienteAfectado que no existe en el catalogo homologado.",
+    "servicioAfectado": {
+      "nivel1": "PORTAL PRIVADO"
+    },
+    "impactos": "Sin impacto, caso de prueba de validacion.",
+    "clienteAfectado": "SEGMENTO_INEXISTENTE",
+    "tipoMitigante": "Operacional",
+    "fechaOcurrenciaIni": "2026-11-27T03:00:00-03:00",
+    "fechaOcurrenciaFin": "2026-11-27T05:30:00-03:00"
+  }
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.getStatus()).to.equal(422);
+  });
+
+  const body = res.getBody();
+
+  test("estructura TransbankErrorResponse { meta, errors[] }", function () {
+    expect(body).to.have.property("meta");
+    expect(body.meta).to.have.property("_msgId");
+    expect(body.meta).to.have.property("_transactionId");
+    expect(body).to.have.property("errors");
+    expect(body.errors).to.be.an("array").that.has.lengthOf.at.least(1);
+  });
+
+  test("error VALUE_NOT_ALLOWED con campo afectado", function () {
+    const error = body.errors[0];
+    expect(error.status).to.equal(422);
+    expect(error.code).to.equal("VALUE_NOT_ALLOWED");
+    expect(error).to.have.property("title").that.is.not.empty;
+    expect(error).to.have.property("detalle").that.is.not.empty;
+    expect(error.source).to.have.property("parameter");
+  });
+
+  test("sin exponer detalles internos", function () {
+    const raw = JSON.stringify(body);
+    expect(raw).to.not.match(/atlassian|secure::|password/i);
+  });
+}
+
+docs {
+  CA 4 (NCS-387): valor fuera de catalogo -> 422 VALUE_NOT_ALLOWED.
+
+  Catalogo clienteAfectado (customfield_11232) homologado en el contrato I-07:
+    Mas de un segmento, PSP, Corporaciones, Micro empresas, Ecommerce,
+    Empresa Pyme, Grandes empresas, Medianas empresas,
+    Emisores - Procesadores, Marca, Interno.
+
+  "SEGMENTO_INEXISTENTE" no pertenece al catalogo: la API debe rechazar con
+  422 y TransbankErrorResponse { meta, errors[] } indicando el campo afectado
+  en errors[].source.parameter, SIN invocar a Jira.
+
+  El mismo patron aplica para tipoMitigante (Operacional, Sistemico,
+  Accion Preventiva, No Aplica), proyectoJira, tipoTicket y servicioAfectado.
+}

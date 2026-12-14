@@ -10,7 +10,7 @@ http:
   
 prc:
   protocol: "HTTPS"
-  host: " https://clientes-prc-api-dev-sv8bi0.ee5no5.usa-e1.cloudhub.io"
+  host: "clientes-prc-api-dev-sv8bi0.ee5no5.usa-e1.cloudhub.io"
   port: "443"
   basePath: "/api/clientes"
   abonos:
@@ -20,3 +20,12 @@ prc:
   retenciones:
     path: "/retenciones"
   responseTimeout: "30000"
+  # Solo DEV/mock: propagar X-Mock-Status del consumidor hacia la PRC (insumo escenarios mock I-03)
+  allowMockStatus: "true"
+
+  inc:
+    protocol: "HTTPS"
+    host: "url-api"
+    port: "443"
+    basePath: "/api/v1/incidentes"
+    responseTimeout: "30000"

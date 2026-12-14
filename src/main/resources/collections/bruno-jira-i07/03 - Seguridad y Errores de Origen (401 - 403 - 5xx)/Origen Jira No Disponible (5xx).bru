@@ -1,0 +1,82 @@
+meta {
+  name: Origen Jira No Disponible (5xx)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/incidentes
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "numeroCaso": "{{case_id}}",
+    "proyectoJira": "SERINCIPRU",
+    "tipoTicket": "Incidente",
+    "resumen": "[PRUEBA 5xx] Verificacion de error controlado ante Jira caido",
+    "descripcion": "Payload valido para verificar el error controlado cuando Jira no esta disponible. Ejecutar solo con la conectividad hacia Jira degradada o con mock.",
+    "servicioAfectado": {
+      "nivel1": "PORTAL PRIVADO"
+    },
+    "impactos": "Sin impacto, caso de prueba de resiliencia.",
+    "clienteAfectado": "PSP",
+    "tipoMitigante": "Operacional",
+    "fechaOcurrenciaIni": "2026-11-27T03:00:00-03:00",
+    "fechaOcurrenciaFin": "2026-11-27T05:30:00-03:00"
+  }
+}
+
+tests {
+  const status = res.getStatus();
+
+  test("status 500, 502 o 503", function () {
+    expect([500, 502, 503]).to.include(status);
+  });
+
+  const body = res.getBody();
+
+  test("estructura estandar { meta, errors[] }", function () {
+    // Modelo comun de errores I-07: MuleSoft traduce la falla a formato unico,
+    // el error de Jira NO se reenvia al consumidor
+    expect(body).to.have.property("meta");
+    expect(body.meta).to.have.property("_transactionId");
+    expect(body).to.have.property("errors");
+    expect(body.errors).to.be.an("array").that.has.lengthOf.at.least(1);
+    const error = body.errors[0];
+    expect(error).to.have.property("status");
+    expect(error).to.have.property("code");
+    expect(error).to.have.property("title");
+    expect(error).to.have.property("detalle");
+  });
+
+  test("sin exponer el error de Jira ni credenciales", function () {
+    const raw = JSON.stringify(body);
+    expect(raw).to.not.match(/atlassian|secure::|password|api[_-]?token/i);
+  });
+}
+
+docs {
+  CA 5 (NCS-387): Jira no esta disponible -> NO se reintenta la creacion de
+  forma automatica y se responde con un error controlado segun el modelo de
+  error estandar, para que el Agente pueda informarlo o reintentar.
+
+  Mapeo esperado segun el error handler de la EXP:
+    - HTTP:CONNECTIVITY / HTTP:SERVICE_UNAVAILABLE -> 502/503
+    - Cualquier otro error no controlado -> 500
+
+  IMPORTANTE: este escenario NO es provocable con payload (Jira caido no
+  depende del contenido). Ejecutarlo solo cuando:
+    1. La conectividad hacia Jira este degradada a proposito, o
+    2. Se use un mock de Jira que responda 5xx.
+
+  Si el backend aun usa el formato { error: { code, type, message,
+  correlationId, timestamp } } (ErrorResponse), alinear el test con el
+  contrato publicado en Exchange: el OAS declara ErrorResponse para 500/503
+  y TransbankErrorResponse { meta, errors[] } para 422.
+}

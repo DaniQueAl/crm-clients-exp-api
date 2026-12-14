@@ -1,0 +1,42 @@
+meta {
+  name: bruno-jira-i07
+}
+
+headers {
+  Accept: application/json
+  client_id: {{client_id}}
+  client_secret: {{client_secret}}
+  X-Correlation-ID: {{$guid}}
+}
+
+docs {
+  Coleccion Bruno - Integracion I-07 (Salesforce -> Jira) sobre crm-clientes-exp-api.
+
+  Contrato: crm-clientes-exp-api.yaml (OpenAPI 3.0.0)
+    - POST /incidentes                        (I-07.op1 Crear ticket de incidente)
+    - POST /incidentes/{issueKey}/adjuntos    (I-07.op1 Adjuntar archivos)
+
+  Headers comunes a nivel coleccion:
+    - Accept: application/json
+    - client_id / client_secret: Client ID Enforcement (API Manager)
+    - X-Correlation-ID: {{$guid}} (uuid generado por Bruno en cada ejecucion, CA 8 Trazabilidad)
+
+  Variables de ambiente requeridas:
+    - base_url      : URL base de la EXP (incluye /api/v1)
+    - client_id     : Client ID de la aplicacion registrada en API Manager
+    - client_secret : Client Secret (declarado en vars:secret, no se expone)
+    - jira_api_key  : API key de la cuenta de servicio Jira (vars:secret, uso futuro / diagnostico)
+    - case_id       : Numero de Case de Salesforce usado en las pruebas
+    - issue_key     : Key del ticket Jira (se encadena automaticamente desde la creacion 201/207)
+
+  Nota de seguridad: los valores de client_secret y jira_api_key se declaran como
+  vars:secret para que Bruno los oculte en la UI y en los reportes. Completar los
+  valores reales por ambiente; no versionar credenciales reales en el repositorio.
+
+  Trazabilidad con NCS-387 (criterios de aceptacion):
+    - CA 1 / CA 2 -> 01 - Flujos Exitosos
+    - CA 3        -> Crear Incidente con Adjuntos Parciales (207)
+    - CA 4        -> 02 - Validaciones de Contrato (400 - 422)
+    - CA 5        -> 03 - Seguridad y Errores de Origen (5xx)
+    - CA 7        -> Sin Credenciales (401) / Credenciales sin permiso (403)
+}

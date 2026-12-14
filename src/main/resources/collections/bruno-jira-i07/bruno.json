@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "bruno-jira-i07",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

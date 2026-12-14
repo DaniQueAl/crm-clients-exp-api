@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <!-- ===================== INBOUND (LISTENER / APIKIT) ===================== -->
+    <http:listener-config name="crm-clientes-exp-api-httpListenerConfig" doc:name="crm-clientes-exp-api-httpListenerConfig">
+        <http:listener-connection host="${http.host}" port="${http.port}" protocol="${http.protocol}"/>
+    </http:listener-config>
+    <apikit:config name="crm-clientes-exp-api-config" api="resource::ddfdeeae-2cff-4d57-883d-9b5717a18a24:crm-clientes-exp-api:1.0.1:oas:zip:crm-clientes-exp-api.yaml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <!-- =====================                             ===================== -->
     <flow name="crm-clientes-exp-api-main">
         <http:listener config-ref="crm-clientes-exp-api-httpListenerConfig" path="/api/v1/*">
             <http:response statusCode="#[vars.httpStatus default 200]">
@@ -169,7 +175,7 @@ output application/json
 } as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
             </ee:message>
         </ee:transform>
-		<flow-ref doc:name="Flow Reference" doc:id="e9f62fba-b122-4ff7-90b6-b8cf5a279d3d" name="get-abonos-handlerSub_Flow"/>
+        <flow-ref doc:name="Flow Reference" doc:id="e9f62fba-b122-4ff7-90b6-b8cf5a279d3d" name="get-abonos-handlerSub_Flow" />
     </flow>
     <flow name="get:\clientes\(clienteId)\deudas:crm-clientes-exp-api-config">
         <ee:transform doc:name="Transform Message">
@@ -215,7 +221,7 @@ output application/json
 } as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
             </ee:message>
         </ee:transform>
-		<flow-ref doc:name="Flow Reference" doc:id="c3dfb012-c5a8-42a7-83a9-c323e7ee19c9" name="get-deudas-handlerSub_Flow"/>
+        <flow-ref doc:name="Flow Reference" doc:id="c3dfb012-c5a8-42a7-83a9-c323e7ee19c9" name="get-deudas-handlerSub_Flow" />
     </flow>
     <flow name="get:\clientes\(clienteId)\retenciones:crm-clientes-exp-api-config">
         <ee:transform doc:name="Transform Message">
@@ -253,22 +259,24 @@ output application/json
 } as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
             </ee:message>
         </ee:transform>
-		<flow-ref doc:name="Flow Reference" doc:id="4b44aa7c-7c38-43b6-b841-9671a5746dea" name="get-retenciones-handlerSub_Flow"/>
+        <flow-ref doc:name="Flow Reference" doc:id="4b44aa7c-7c38-43b6-b841-9671a5746dea" name="get-retenciones-handlerSub_Flow" />
     </flow>
-    <flow name="get:\health:crm-clientes-exp-api-config">
-        <ee:transform doc:name="Transform Message">
-            <ee:message>
-                <ee:set-payload><![CDATA[%dw 2.0
-output application/json
----
-{
-  timestamp: "2026-11-17T10:15:30.000Z",
-  status: 500,
-  error: "Internal Server Error",
-  message: "An unexpected error occurred while processing the request.",
-  correlationId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
-            </ee:message>
+    <flow name="post:\incidentes\(issueKey)\adjuntos:application\json:crm-clientes-exp-api-config">
+        <ee:transform doc:name="Contexto de la transaccion">
+            <ee:variables>
+                <ee:set-variable variableName="issueKey">#[attributes.uriParams.'issueKey']</ee:set-variable>
+                <ee:set-variable variableName="rqDateTime"><![CDATA[#[now() as String {format: "yyyy-MM-dd'T'HH:mm:ss"}]]]></ee:set-variable>
+            </ee:variables>
         </ee:transform>
+        <flow-ref name="post-adjuntos-handlerSub_Flow" doc:name="Handler adjuntos"/>
+    </flow>
+    <flow name="post:\incidentes:application\json:crm-clientes-exp-api-config">
+        <ee:transform doc:name="Contexto de la transaccion">
+            <ee:variables>
+                <ee:set-variable variableName="rqDateTime"><![CDATA[#[now() as String {format: "yyyy-MM-dd'T'HH:mm:ss"}]]]></ee:set-variable>
+                <ee:set-variable variableName="incidenteRequest"><![CDATA[#[payload]]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <flow-ref name="post-incidentes-handlerSub_Flow" doc:name="Handler incidentes"/>
     </flow>
 </mule>

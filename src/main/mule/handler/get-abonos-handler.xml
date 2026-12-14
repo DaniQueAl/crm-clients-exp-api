@@ -4,7 +4,22 @@
 	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<!--
+	    HANDLER GET /abonos (EXP): passthrough transparente de la respuesta de
+	    clientes-prc-api. El body de error estandar {meta, errors[]} de la PRC
+	    (ej. 422 INVALID_DATE_RANGE) se propaga tal cual al consumidor con su
+	    status original.
+	-->
 	<sub-flow name="get-abonos-handlerSub_Flow" doc:id="198204f7-e9b8-4260-a095-eb0c8747f999" >
 		<flow-ref doc:name="Flow Reference" doc:id="42a3eb38-ec7f-4ef6-884c-e9a1d31cd9b1" name="get-abonos-clientSub_Flow"/>
+		<choice doc:name="PRC respondio 2xx?">
+			<when expression="#[(attributes.statusCode default 500) as Number >= 200 and (attributes.statusCode default 500) as Number &lt; 300]">
+				<set-variable variableName="httpStatus" value="#[attributes.statusCode]" doc:name="httpStatus 2xx"/>
+			</when>
+			<otherwise>
+				<!-- El error estandar {meta, errors[]} de la PRC se propaga con su status -->
+				<set-variable variableName="httpStatus" value="#[attributes.statusCode default 500]" doc:name="httpStatus error"/>
+			</otherwise>
+		</choice>
 	</sub-flow>
 </mule>

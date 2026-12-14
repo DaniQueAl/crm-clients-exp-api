@@ -18,8 +18,7 @@ http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/m
 
     <!-- Default value for local execution; -Dmule.env=<dev|qa|uat|preprod|prod> overrides it -->
     <global-property name="mule.env" value="local" doc:name="Default env"/>
-	<global-property doc:name="Global Property" doc:id="696fab52-f519-43cd-af5e-4f66dcdcb59f" name="mule.key" value="eLfK9ooxRjE99rJO" />
-	
+
     <configuration-properties file="config/config-common.yaml" doc:name="Common properties"/>
     <configuration-properties file="config/config-${mule.env}.yaml" doc:name="Environment properties"/>
 
@@ -30,13 +29,6 @@ http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/m
         <secure-properties:encrypt algorithm="AES" mode="CBC"/>
     </secure-properties:config>
 
-    <!-- ===================== INBOUND (LISTENER / APIKIT) ===================== -->
-
-    <http:listener-config name="crm-clientes-exp-api-httpListenerConfig" doc:name="crm-clientes-exp-api-httpListenerConfig">
-        <http:listener-connection host="${http.host}" port="${http.port}" />
-    </http:listener-config>
-    <apikit:config name="crm-clientes-exp-api-config" api="resource::ddfdeeae-2cff-4d57-883d-9b5717a18a24:crm-clientes-exp-api:1.0.0:oas:zip:crm-clientes-exp-api.yaml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
-    
     <!-- ===================== OUTBOUND (CLIENTS) ===================== -->
 
     <http:request-config name="prc-http-request-config"
@@ -44,8 +36,14 @@ http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/m
                          responseTimeout="${prc.responseTimeout}" doc:name="Backend HTTP config">
         <http:request-connection host="${prc.host}" port="${prc.port}" protocol="${prc.protocol}"/>
     </http:request-config>
+    
+    <http:request-config name="prc-incidentes-resquest-config" doc:name="HTTP Request config" doc:id="9a180053-f577-4802-a226-ab447a5c117c" >
+		<http:request-connection host="${prc.inc.host}" port="${prc.inc.port}"/>
+	</http:request-config>
 
     <!-- ===================== ENABLERS (HANDLERS) ===================== -->
 	<api-gateway:autodiscovery apiId="${api.autodiscovery}" ignoreBasePath="true" doc:name="API Autodiscovery" doc:id="cca8c3e5-7f98-4623-b4f0-45c6191004af" flowRef="crm-clientes-exp-api-main" />
+	<global-property doc:name="Global Property" doc:id="24e52844-de46-480f-b55b-c275e2b94db5" name="mule.key" value="eLfK9ooxRjE99rJO" />
+	
 
 </mule>

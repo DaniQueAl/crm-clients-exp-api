@@ -1,0 +1,69 @@
+meta {
+  name: Sin Credenciales (401)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/incidentes
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  client_id:
+  client_secret:
+}
+
+body:json {
+  {
+    "numeroCaso": "{{case_id}}",
+    "proyectoJira": "SERINCIPRU",
+    "tipoTicket": "Incidente",
+    "resumen": "[PRUEBA 401] Solicitud sin credenciales",
+    "descripcion": "Caso de prueba sin client_id/client_secret para validar el rechazo de API Manager.",
+    "servicioAfectado": {
+      "nivel1": "PORTAL PRIVADO"
+    },
+    "impactos": "Sin impacto, caso de prueba de seguridad.",
+    "clienteAfectado": "PSP",
+    "tipoMitigante": "Operacional",
+    "fechaOcurrenciaIni": "2026-11-27T03:00:00-03:00",
+    "fechaOcurrenciaFin": "2026-11-27T05:30:00-03:00"
+  }
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+
+  const body = res.getBody();
+
+  test("estructura de rechazo", function () {
+    // API Manager puede responder con el ErrorResponse estandar o con su propio formato
+    if (body && body.status !== undefined) {
+      expect(body.status).to.equal(401);
+      expect(body).to.have.property("correlationId");
+    }
+  });
+
+  test("sin exponer credenciales", function () {
+    const raw = JSON.stringify(body);
+    expect(raw).to.not.match(/client_secret|secure::|password/i);
+  });
+}
+
+docs {
+  CA 7 (NCS-387): el consumidor no presenta credenciales validas -> 401,
+  SIN invocar a Jira.
+
+  Los headers client_id y client_secret se sobrescriben VACIOS a nivel request
+  para anular los headers comunes definidos en collection.bru (el header del
+  request tiene precedencia sobre el de coleccion en Bruno).
+
+  La politica Client ID Enforcement de API Manager rechaza la solicitud antes
+  de que llegue a la aplicacion Mule. El 401 puede incluir WWW-Authenticate
+  segun el catalogo de errores I-07.
+}

@@ -1,0 +1,67 @@
+meta {
+  name: Credenciales sin Permiso (403)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/incidentes
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  client_id: client_id_sin_permiso_placeholder
+  client_secret: client_secret_sin_permiso_placeholder
+}
+
+body:json {
+  {
+    "numeroCaso": "{{case_id}}",
+    "proyectoJira": "SERINCIPRU",
+    "tipoTicket": "Incidente",
+    "resumen": "[PRUEBA 403] Aplicacion sin permiso para crear tickets",
+    "descripcion": "Caso de prueba con una aplicacion autenticada pero sin contrato/permiso sobre la operacion.",
+    "servicioAfectado": {
+      "nivel1": "PORTAL PRIVADO"
+    },
+    "impactos": "Sin impacto, caso de prueba de seguridad.",
+    "clienteAfectado": "PSP",
+    "tipoMitigante": "Operacional",
+    "fechaOcurrenciaIni": "2026-11-27T03:00:00-03:00",
+    "fechaOcurrenciaFin": "2026-11-27T05:30:00-03:00"
+  }
+}
+
+tests {
+  test("status 403", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+
+  const body = res.getBody();
+
+  test("estructura de rechazo", function () {
+    // API Manager puede responder con el ErrorResponse estandar o con su propio formato
+    if (body && body.status !== undefined) {
+      expect(body.status).to.equal(403);
+      expect(body).to.have.property("correlationId");
+    }
+  });
+
+  test("sin exponer credenciales", function () {
+    const raw = JSON.stringify(body);
+    expect(raw).to.not.match(/client_secret|secure::|password/i);
+  });
+}
+
+docs {
+  CA 7 (NCS-387): la aplicacion esta autenticada pero NO tiene permiso para la
+  operacion (sin contrato activo en API Manager o sin acceso al recurso) -> 403,
+  SIN invocar a Jira.
+
+  Requisito: registrar en API Manager una aplicacion de prueba SIN contrato con
+  esta API y usar sus credenciales en los headers de este request (reemplazar
+  los placeholders). Si se usan las credenciales validas del ambiente, el
+  request respondera 201 y el test fallara.
+}

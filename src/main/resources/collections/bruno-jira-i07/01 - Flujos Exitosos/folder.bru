@@ -1,0 +1,15 @@
+meta {
+  name: 01 - Flujos Exitosos
+  seq: 1
+}
+
+docs {
+  Criterios de aceptacion NCS-387 cubiertos:
+    - CA 1: Creacion exitosa del incidente (HTTP 201 + issueKey).
+    - CA 2: Datos del incidente registrados en Jira segun contrato I-07
+      (campos obligatorios, catalogos homologados y fechas de ocurrencia).
+    - CA 3: Creacion con adjuntos - HTTP 207 con estado individual por adjunto.
+
+  El issueKey retornado se guarda automaticamente en la variable de ambiente
+  issue_key para encadenar la carga de adjuntos.
+}

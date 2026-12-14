@@ -1,0 +1,111 @@
+meta {
+  name: Crear Incidente Jira (201)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/incidentes
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "numeroCaso": "{{case_id}}",
+    "proyectoJira": "SERINCIPRU",
+    "tipoTicket": "Incidente",
+    "resumen": "[PRUEBA API] Falla en abono de credito a comercios Pyme",
+    "descripcion": "Desde las 03:00 los abonos de credito de comercios Pyme no se estan registrando en la liquidacion.",
+    "servicioAfectado": {
+      "nivel1": "PORTAL PRIVADO",
+      "nivel2": "TRANSACCIONES",
+      "nivel3": "LIQUIDACION DE ABONOS"
+    },
+    "impactos": "Aprox. 1.200 comercios sin abono de credito.",
+    "clienteAfectado": "PSP",
+    "tipoMitigante": "Operacional",
+    "descripcionMitigante": "Reinicio del servicio de liquidacion a las 05:30.",
+    "fechaOcurrenciaIni": "2026-11-27T03:00:00-03:00",
+    "fechaOcurrenciaFin": "2026-11-27T05:30:00-03:00",
+    "adjuntos": [
+      {
+        "contentVersionId": "068Hn00000XyZabIAF",
+        "nombreArchivo": "captura.png"
+      }
+    ]
+  }
+}
+
+script:post-response {
+  // Encadena el issueKey generado para las siguientes peticiones (adjuntos / reenvio)
+  if (res.getStatus() === 201 || res.getStatus() === 207) {
+    const body = res.getBody();
+    if (body && body.data && body.data.issueKey) {
+      bru.setEnvVar("issue_key", body.data.issueKey);
+    }
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  const body = res.getBody();
+
+  test("estructura meta", function () {
+    expect(body).to.have.property("meta");
+    expect(body.meta).to.have.property("_msgId");
+    expect(body.meta).to.have.property("_rqDateTime");
+    expect(body.meta).to.have.property("_transactionId");
+    expect(body.meta).to.have.property("_version");
+  });
+
+  test("data.issueKey e issueId", function () {
+    expect(body.data).to.have.property("issueKey");
+    expect(body.data.issueKey).to.be.a("string").that.is.not.empty;
+    expect(body.data.issueKey).to.match(/^[A-Za-z][A-Za-z0-9]*-[0-9]+$/);
+    expect(body.data).to.have.property("issueId");
+  });
+
+  test("data.adjuntos estado OK", function () {
+    expect(body.data).to.have.property("adjuntos");
+    expect(body.data.adjuntos).to.be.an("array");
+    body.data.adjuntos.forEach(function (adjunto) {
+      expect(adjunto).to.have.property("contentVersionId");
+      expect(adjunto).to.have.property("estado");
+      expect(["OK", "ERROR"]).to.include(adjunto.estado);
+      if (adjunto.estado === "OK") {
+        expect(adjunto).to.have.property("idAdjunto");
+      }
+    });
+  });
+
+  test("header X-Correlation-ID", function () {
+    expect(res.getHeader("x-correlation-id")).to.not.be.empty;
+  });
+}
+
+docs {
+  CA 1 + CA 2 (NCS-387): crea un incidente REAL en el proyecto SERINCIPRU de Jira
+  con todos los campos obligatorios del contrato IncidenteRequest:
+    - numeroCaso: Case de Salesforce (trazabilidad, variable case_id).
+    - proyectoJira / tipoTicket: catalogo homologado (SERINCIPRU / Incidente).
+    - servicioAfectado: catalogo de hasta 3 niveles.
+    - clienteAfectado: PSP (customfield_11232, id 11832).
+    - tipoMitigante: Operacional (customfield_11234, id 11935).
+    - fechas: fechaOcurrenciaFin >= fechaOcurrenciaIni (zona America/Santiago).
+
+  El adjunto viaja POR REFERENCIA (contentVersionId): MuleSoft descarga el archivo
+  de Salesforce y lo sube a Jira. No se envia base64 ni multipart.
+
+  El script post-response guarda data.issueKey en la variable de ambiente issue_key
+  para encadenar "Subir Adjunto a Incidente (201)".
+
+  Operacion de escritura SIN reintentos automaticos (espera maxima 10 s hacia Jira).
+}

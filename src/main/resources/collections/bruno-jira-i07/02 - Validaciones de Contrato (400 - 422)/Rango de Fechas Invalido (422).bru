@@ -1,0 +1,74 @@
+meta {
+  name: Rango de Fechas Invalido (422)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/incidentes
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "numeroCaso": "{{case_id}}",
+    "proyectoJira": "SERINCIPRU",
+    "tipoTicket": "Incidente",
+    "resumen": "[PRUEBA 422] fechaOcurrenciaFin anterior a fechaOcurrenciaIni",
+    "descripcion": "Caso de prueba con el rango de fechas de ocurrencia invertido.",
+    "servicioAfectado": {
+      "nivel1": "PORTAL PRIVADO"
+    },
+    "impactos": "Sin impacto, caso de prueba de validacion.",
+    "clienteAfectado": "PSP",
+    "tipoMitigante": "Operacional",
+    "fechaOcurrenciaIni": "2026-11-27T05:30:00-03:00",
+    "fechaOcurrenciaFin": "2026-11-27T03:00:00-03:00"
+  }
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.getStatus()).to.equal(422);
+  });
+
+  const body = res.getBody();
+
+  test("estructura TransbankErrorResponse { meta, errors[] }", function () {
+    expect(body).to.have.property("meta");
+    expect(body.meta).to.have.property("_msgId");
+    expect(body.meta).to.have.property("_transactionId");
+    expect(body).to.have.property("errors");
+    expect(body.errors).to.be.an("array").that.has.lengthOf.at.least(1);
+  });
+
+  test("error INVALID_DATE_RANGE", function () {
+    const error = body.errors[0];
+    expect(error.status).to.equal(422);
+    expect(error.code).to.equal("INVALID_DATE_RANGE");
+    expect(error).to.have.property("title").that.is.not.empty;
+    expect(error).to.have.property("detalle").that.is.not.empty;
+  });
+
+  test("sin exponer detalles internos", function () {
+    const raw = JSON.stringify(body);
+    expect(raw).to.not.match(/atlassian|secure::|password/i);
+  });
+}
+
+docs {
+  CA 4 (NCS-387): rango de fechas invalido -> 422 INVALID_DATE_RANGE.
+
+  Regla del contrato: fechaOcurrenciaFin debe ser igual o posterior a
+  fechaOcurrenciaIni. En este caso la fecha fin (03:00) es anterior a la
+  inicial (05:30): la API debe rechazar SIN invocar a Jira.
+
+  Formato esperado: yyyy-MM-ddTHH:mm:ss con zona (MuleSoft agrega
+  America/Santiago para Jira). Un formato invalido (ej. 27-11-2026) se
+  rechaza como 400 BAD REQUEST.
+}

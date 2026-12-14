@@ -8,23 +8,26 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 		<http:request doc:name="Request crm-clientes-prc-api" doc:id="c84d871f-fc2e-4f12-b2bf-7d206f9db2ad" config-ref="prc-http-request-config" path="#[attributes.uriParams.clienteId ++ p('prc.abonos.path')]">
 			<http:headers ><![CDATA[#[%dw 2.0
 output application/java
+var mock = attributes.headers.'x-mock-status'
 ---
 {
     "client_id": Mule::p('secure::prc.auth.clientId'),
-    "client_secret": Mule::p('secure::prc.auth.clientSecret')
+    "client_secret": Mule::p('secure::prc.auth.clientSecret'),
+    ("X-Mock-Status": mock) if ((Mule::p('prc.allowMockStatus') default "false") == "true" and mock != null)
 }]]]></http:headers>
 			<http:query-params ><![CDATA[#[output application/java
 ---
 {
 	"size" : attributes.queryParams.size,
 	"page" : attributes.queryParams.page,
-	"fecha-fin" : attributes.queryParams.fecha-fin,
-	"fecha-inicio" : attributes.queryParams.fecha-inicio,
-	"medio-pago" : attributes.queryParams.medio-pago,
-	"cuenta-corriente" : attributes.queryParams.cuenta-corriente
+	"fecha-fin" : attributes.queryParams."fecha-fin",
+	"fecha-inicio" : attributes.queryParams."fecha-inicio",
+	"medio-pago" : attributes.queryParams."medio-pago",
+	"cuenta-corriente" : attributes.queryParams."cuenta-corriente"
 }]]]></http:query-params>
 			<http:response-validator >
-				<http:success-status-code-validator values="200,400,404,408,500" />
+				<!-- Se aceptan todos los codigos: la traduccion del error se hace en el handler -->
+				<http:success-status-code-validator values="100..599" />
 			</http:response-validator>
 		</http:request>
 	</sub-flow>

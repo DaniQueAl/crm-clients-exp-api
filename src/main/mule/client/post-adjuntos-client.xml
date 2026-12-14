@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<sub-flow name="post-adjuntos-clientSub_Flow">
+		<http:request method="POST" doc:name="Request clientes-prc-api /incidentes/{issueKey}/adjuntos" config-ref="prc-incidentes-resquest-config" path="#[p('prc.inc.basePath') ++ '/' ++ vars.issueKey ++ '/adjuntos']">
+			<http:headers><![CDATA[#[%dw 2.0
+output application/java
+---
+{
+    "client_id": Mule::p('secure::prc.auth.clientId'),
+    "client_secret": Mule::p('secure::prc.auth.clientSecret'),
+    "X-Correlation-ID": correlationId
+}]]]></http:headers>
+			<http:response-validator>
+				<!-- Se aceptan todos los codigos: la traduccion del error se hace en el handler -->
+				<http:success-status-code-validator values="100..599" />
+			</http:response-validator>
+		</http:request>
+	</sub-flow>
+</mule>

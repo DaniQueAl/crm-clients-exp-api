@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<!--
+	    HANDLER I-07.op1 (EXP): POST /incidentes.
+	    La EXP propaga el payload del Case hacia clientes-prc-api, que orquesta
+	    la creacion del ticket y la carga de adjuntos (I-07). La respuesta de la
+	    PRC (201/207 o error estandar {meta, errors[]}) se propaga tal cual al
+	    consumidor (Salesforce). SIN reintentos: operacion de escritura.
+	-->
+	<sub-flow name="post-incidentes-handlerSub_Flow">
+		<flow-ref name="post-incidentes-clientSub_Flow" doc:name="clientes-prc-api incidentes"/>
+		<choice doc:name="PRC respondio 2xx?">
+			<when expression="#[(attributes.statusCode default 500) as Number >= 200 and (attributes.statusCode default 500) as Number &lt; 300]">
+				<set-variable variableName="httpStatus" value="#[attributes.statusCode]" doc:name="httpStatus 201/207"/>
+			</when>
+			<otherwise>
+				<!-- El error estandar {meta, errors[]} de la PRC se propaga con su status -->
+				<set-variable variableName="httpStatus" value="#[attributes.statusCode default 500]" doc:name="httpStatus error"/>
+			</otherwise>
+		</choice>
+	</sub-flow>
+</mule>

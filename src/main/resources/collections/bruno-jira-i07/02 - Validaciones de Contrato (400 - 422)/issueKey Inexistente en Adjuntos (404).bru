@@ -1,0 +1,59 @@
+meta {
+  name: issueKey Inexistente en Adjuntos (404)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/incidentes/SERINCIPRU-999999/adjuntos
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "adjuntos": [
+      {
+        "contentVersionId": "068Hn00000XyZabIAF",
+        "nombreArchivo": "captura.png"
+      }
+    ]
+  }
+}
+
+tests {
+  test("status 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+
+  const body = res.getBody();
+
+  test("estructura ErrorResponse", function () {
+    expect(body).to.have.property("timestamp");
+    expect(body).to.have.property("status");
+    expect(body.status).to.equal(404);
+    expect(body).to.have.property("error");
+    expect(body).to.have.property("message").that.is.not.empty;
+    expect(body).to.have.property("correlationId").that.is.not.empty;
+  });
+
+  test("sin exponer detalles internos", function () {
+    const raw = JSON.stringify(body);
+    expect(raw).to.not.match(/atlassian|secure::|password/i);
+  });
+}
+
+docs {
+  CA 4 + catalogo de errores I-07: el ticket (issueKey) no existe en Jira o la
+  cuenta de integracion no lo ve -> 404 NOT FOUND en el endpoint de adjuntos.
+
+  Se usa un issueKey con formato valido segun el patron del contrato
+  (^[A-Za-z][A-Za-z0-9]*-[0-9]+$) pero inexistente: SERINCIPRU-999999.
+
+  No se reintenta automaticamente (operacion de escritura): se registra y se
+  alerta segun la politica de reintentos I-07.
+}

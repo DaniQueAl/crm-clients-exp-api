@@ -1,0 +1,23 @@
+vars {
+  base_url: http://localhost:8081/api/v1
+  client_id: client_id_placeholder
+  case_id: 00001234
+  issue_key: SERINCIPRU-123
+}
+
+vars:secret {
+  client_secret: client_secret_placeholder
+  jira_api_key: jira_api_key_placeholder
+}
+
+docs {
+  Ambiente LOCAL - crm-clientes-exp-api corriendo en Anypoint Studio (puerto 8081).
+
+  Reemplazar los placeholders antes de ejecutar:
+    - client_id / client_secret: credenciales de la aplicacion en API Manager
+      (en local se puede usar el valor de bypass si la politica lo permite).
+    - jira_api_key: solo se usa si se habilita un mock de Jira que la exija.
+
+  issue_key se sobrescribe automaticamente al ejecutar
+  "Crear Incidente Jira (201)" o "Crear Incidente con Adjuntos Parciales (207)".
+}

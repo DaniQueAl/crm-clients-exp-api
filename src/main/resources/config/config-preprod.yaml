@@ -20,3 +20,10 @@ prc:
   retenciones:
     path: "/retenciones"
   responseTimeout: "30000"
+
+prc-inc:
+  protocol: "HTTP"
+  host: "url-api"
+  port: "443"
+  basePath: "/api/v1/incidentes"
+  responseTimeout: "30000"

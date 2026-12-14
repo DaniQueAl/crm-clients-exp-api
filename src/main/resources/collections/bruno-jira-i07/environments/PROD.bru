@@ -1,0 +1,27 @@
+vars {
+  base_url: base_url_prod_placeholder
+  client_id: client_id_placeholder
+  case_id: 00001234
+  issue_key: SERINCIPRU-123
+}
+
+vars:secret {
+  client_secret: client_secret_placeholder
+  jira_api_key: jira_api_key_placeholder
+}
+
+docs {
+  Ambiente PROD - CloudHub deployment productivo de crm-clientes-exp-api.
+
+  ADVERTENCIA: los requests de creacion generan tickets REALES en el proyecto
+  de Jira productivo. Ejecutar solo con numeros de Case de prueba autorizados
+  y coordinar con el dueño del tablero de incidentes.
+
+  Reemplazar los placeholders antes de ejecutar:
+    - base_url: URL del worker PROD (ej. https://crm-clientes-exp-api-prod-<hash>.<region>.cloudhub.io/api/v1)
+    - client_id / client_secret: credenciales de la aplicacion contratada en API Manager (ambiente PROD).
+    - jira_api_key: no se envia a la EXP (viaja por referencia contentVersionId).
+
+  issue_key se sobrescribe automaticamente al ejecutar
+  "Crear Incidente Jira (201)" o "Crear Incidente con Adjuntos Parciales (207)".
+}

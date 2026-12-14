@@ -1,0 +1,15 @@
+meta {
+  name: 02 - Validaciones de Contrato (400 - 422)
+  seq: 2
+}
+
+docs {
+  Criterio de aceptacion CA 4 (NCS-387): solicitudes invalidas se rechazan SIN
+  invocar a Jira, con el error de validacion correspondiente (400 o 422),
+  indicando el campo afectado.
+
+  Estructura de error esperada segun contrato:
+    - 400 -> ErrorResponse { timestamp, status, error, message, correlationId }
+    - 422 -> TransbankErrorResponse { meta, errors[] } con codes
+             INVALID_DATE_RANGE / VALUE_NOT_ALLOWED
+}

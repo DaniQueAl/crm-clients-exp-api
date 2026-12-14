@@ -3,7 +3,21 @@
 <mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd">
+	<!--
+	    HANDLER GET /deudas (EXP): passthrough transparente de la respuesta de
+	    clientes-prc-api. El body de error estandar {meta, errors[]} de la PRC
+	    se propaga tal cual al consumidor con su status original.
+	-->
 	<sub-flow name="get-deudas-handlerSub_Flow" doc:id="93cfc3fa-0f14-4210-b440-a23fe195705b" >
 		<flow-ref doc:name="Flow Reference" doc:id="47a88abf-f978-42a7-a935-7b6f53bb5e97" name="get-deudas-clientSub_Flow"/>
+		<choice doc:name="PRC respondio 2xx?">
+			<when expression="#[(attributes.statusCode default 500) as Number >= 200 and (attributes.statusCode default 500) as Number &lt; 300]">
+				<set-variable variableName="httpStatus" value="#[attributes.statusCode]" doc:name="httpStatus 2xx"/>
+			</when>
+			<otherwise>
+				<!-- El error estandar {meta, errors[]} de la PRC se propaga con su status -->
+				<set-variable variableName="httpStatus" value="#[attributes.statusCode default 500]" doc:name="httpStatus error"/>
+			</otherwise>
+		</choice>
 	</sub-flow>
 </mule>

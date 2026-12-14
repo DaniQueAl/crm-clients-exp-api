@@ -1,0 +1,72 @@
+meta {
+  name: Subir Adjunto a Incidente (201)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/incidentes/{{issue_key}}/adjuntos
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "adjuntos": [
+      {
+        "contentVersionId": "068Hn00000XyZabIAF",
+        "nombreArchivo": "captura.png"
+      }
+    ]
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  const body = res.getBody();
+
+  test("estructura meta", function () {
+    expect(body).to.have.property("meta");
+    expect(body.meta).to.have.property("_msgId");
+    expect(body.meta).to.have.property("_rqDateTime");
+    expect(body.meta).to.have.property("_transactionId");
+    expect(body.meta).to.have.property("_version");
+  });
+
+  test("data.adjuntos estado OK", function () {
+    expect(body.data).to.have.property("adjuntos");
+    expect(body.data.adjuntos).to.be.an("array").that.has.lengthOf(1);
+    const adjunto = body.data.adjuntos[0];
+    expect(adjunto).to.have.property("contentVersionId");
+    expect(adjunto).to.have.property("estado");
+    expect(adjunto.estado).to.equal("OK");
+    expect(adjunto).to.have.property("idAdjunto");
+  });
+
+  test("header X-Correlation-ID", function () {
+    expect(res.getHeader("x-correlation-id")).to.not.be.empty;
+  });
+}
+
+docs {
+  CA 1 + CA 3 (NCS-387): carga adjuntos sobre el ticket {{issue_key}} creado
+  previamente por "Crear Incidente Jira (201)".
+
+  Formato segun contrato AdjuntosRequest: JSON con array adjuntos[] por referencia
+  (contentVersionId + nombreArchivo opcional). El OAS NO define multipart ni base64:
+  MuleSoft descarga el archivo de Salesforce usando el contentVersionId y lo sube
+  a Jira via POST /rest/api/3/issue/{issueKey}/attachments.
+
+  Respuestas del contrato: 200 (todos OK) / 207 (alguno falla).
+  Este escenario espera 201 (todos los adjuntos cargados exitosamente).
+
+  Requisito: ejecutar antes "Crear Incidente Jira (201)" para que la variable
+  issue_key del ambiente apunte a un ticket existente.
+}

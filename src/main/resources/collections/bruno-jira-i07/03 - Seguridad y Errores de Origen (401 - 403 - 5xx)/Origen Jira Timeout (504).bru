@@ -1,0 +1,75 @@
+meta {
+  name: Origen Jira Timeout (504)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/incidentes
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "numeroCaso": "{{case_id}}",
+    "proyectoJira": "SERINCIPRU",
+    "tipoTicket": "Incidente",
+    "resumen": "[PRUEBA 504] Verificacion de timeout hacia Jira",
+    "descripcion": "Payload valido para verificar el error controlado cuando Jira no responde dentro del timeout. Ejecutar solo con mock que introduzca latencia mayor a 10 s.",
+    "servicioAfectado": {
+      "nivel1": "PORTAL PRIVADO"
+    },
+    "impactos": "Sin impacto, caso de prueba de resiliencia.",
+    "clienteAfectado": "PSP",
+    "tipoMitigante": "Operacional",
+    "fechaOcurrenciaIni": "2026-11-27T03:00:00-03:00",
+    "fechaOcurrenciaFin": "2026-11-27T05:30:00-03:00"
+  }
+}
+
+tests {
+  const status = res.getStatus();
+
+  test("status 504", function () {
+    expect(status).to.equal(504);
+  });
+
+  const body = res.getBody();
+
+  test("estructura estandar { meta, errors[] }", function () {
+    expect(body).to.have.property("meta");
+    expect(body.meta).to.have.property("_transactionId");
+    expect(body).to.have.property("errors");
+    expect(body.errors).to.be.an("array").that.has.lengthOf.at.least(1);
+    const error = body.errors[0];
+    expect(error).to.have.property("status");
+    expect(error).to.have.property("code");
+    expect(error).to.have.property("title");
+    expect(error).to.have.property("detalle");
+  });
+
+  test("sin exponer el error de Jira ni credenciales", function () {
+    const raw = JSON.stringify(body);
+    expect(raw).to.not.match(/atlassian|secure::|password|api[_-]?token/i);
+  });
+}
+
+docs {
+  CA 5 (NCS-387): Jira no responde dentro del timeout definido -> error
+  controlado SIN reintentos automaticos.
+
+  Regla I-07 para crear ticket: 10 s de espera maxima, sin reintento
+  automatico. Punto abierto S6: si la creacion excede el tiempo de espera,
+  Jira puede haber creado el ticket sin que Salesforce reciba el issueKey.
+
+  IMPORTANTE: este escenario NO es provocable con payload. Ejecutarlo solo
+  con un mock de Jira que introduzca latencia mayor a 10 s.
+
+  Si el backend aun usa el formato { error: { ... } } (ErrorResponse),
+  alinear el test con el contrato publicado en Exchange.
+}
