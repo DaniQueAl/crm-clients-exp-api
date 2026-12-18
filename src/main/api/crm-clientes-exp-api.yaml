@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: crm-clientes-exp-api
-  version: 1.0.0
+  version: 1.0.2
   description: 'API de Experiencia para Salesforce Service Cloud (Integración I-03 Transbank). Consume los estándares base desde el API Fragment mulesoft-oas-common-fragment y expone consultas síncronas
     hacia el ACL para deudas, abonos y retenciones.
 
@@ -25,39 +25,6 @@ tags:
 - name: Incidentes
   description: I-07 Creación de tickets de incidente en Jira desde un Case de Salesforce Service Cloud
 paths:
-  /health:
-    get:
-      tags:
-      - Health
-      summary: Health Check operativo de crm-clientes-exp-api
-      description: Verifica la disponibilidad técnica del servicio para balanceadores y monitoreo.
-      operationId: getHealthStatus
-      responses:
-        '200':
-          description: Servicio activo y operativo.
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - status
-                - service
-                - timestamp
-                properties:
-                  status:
-                    type: string
-                    example: UP
-                  service:
-                    type: string
-                    example: crm-clientes-exp-api
-                  timestamp:
-                    type: string
-                    format: date-time
-                    example: '2026-11-12T10:15:30Z'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
   /clientes/{clienteId}/deudas:
     get:
       tags:
@@ -664,6 +631,81 @@ paths:
           $ref: '#/components/responses/InternalServerError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /incidentes/{issueKey}:
+    get:
+      tags:
+      - Incidentes
+      summary: I-07.op3 Consulta de ticket de incidente en Jira
+      description: 'Consulta un ticket de incidente en Jira Cloud por su key y devuelve el estado actual (statusName/statusCategory), resolución, asignado, última actualización y el enlace navegable
+        del ticket. Permite a Salesforce sincronizar el estado del Case y sirve como prueba de conectividad contra Jira. Operación de consulta: no modifica datos en Jira.
+
+        '
+      operationId: getIncidenteJira
+      security:
+      - BearerAuth: []
+        ClientIdAuth: []
+      parameters:
+      - name: issueKey
+        in: path
+        required: true
+        description: Key del ticket de Jira retornado en la creación (ej. SERINCIPRU-123).
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 255
+          pattern: ^[A-Za-z][A-Za-z0-9]*-[0-9]+$
+        example: SERINCIPRU-123
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Ticket consultado exitosamente en Jira.
+          headers:
+            X-Correlation-ID:
+              $ref: '#/components/headers/CorrelationIdHeader'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            Content-Security-Policy:
+              $ref: '#/components/headers/ContentSecurityPolicy'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/XContentTypeOptions'
+            Referrer-Policy:
+              $ref: '#/components/headers/ReferrerPolicy'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidenteGetResponse'
+              examples:
+                consultado:
+                  summary: Ticket consultado en Jira
+                  value:
+                    meta:
+                      _clienteId: 99999999-9
+                      _msgId: c1a7e0b2-5d3f-4b8a-9e21-6f4d2c8b1a90
+                      _rqDateTime: '2026-12-04T10:15:30'
+                      _transactionId: 7d0f6a52-3c1e-4b8e-9a51-2f6c1d0b9e11
+                      _version: 1.0.0
+                    data:
+                      issueKey: SERINCIPRU-123
+                      statusId: '10001'
+                      statusName: Abierto
+                      statusCategory: new
+                      updated: '2026-12-04T10:20:00.000-0300'
+                      assignee: Santiago Perez
+                      enlaceTicket: https://transbank.atlassian.net/browse/SERINCIPRU-123
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 components:
   securitySchemes:
     BearerAuth:
@@ -1146,6 +1188,64 @@ components:
               description: Estado individual de cada adjunto (para reenvío selectivo desde Salesforce).
               items:
                 $ref: '#/components/schemas/IncidenteAdjuntoEstado'
+    IncidenteGetResponse:
+      type: object
+      required:
+      - meta
+      - data
+      properties:
+        meta:
+          $ref: '#/components/schemas/Meta'
+        data:
+          type: object
+          required:
+          - issueKey
+          - statusName
+          - statusCategory
+          properties:
+            issueKey:
+              type: string
+              description: Key del ticket consultado en Jira.
+              example: SERINCIPRU-123
+            statusId:
+              type: string
+              description: Identificador del estado del ticket en Jira.
+              example: '10001'
+            statusName:
+              type: string
+              description: Nombre del estado del ticket (puede variar según el idioma del sitio).
+              example: Abierto
+            statusCategory:
+              type: string
+              description: Categoría del estado (new | indeterminate | done, estable ante cambios de idioma).
+              enum:
+              - new
+              - indeterminate
+              - done
+              example: new
+            resolution:
+              type: string
+              nullable: true
+              description: Nombre de la resolución (null si el ticket sigue abierto).
+              example: Done
+            resolutionDate:
+              type: string
+              nullable: true
+              description: Fecha/hora de resolución (formato Jira).
+              example: '2026-12-05T18:30:00.000-0300'
+            updated:
+              type: string
+              description: Fecha/hora de la última actualización del ticket en Jira.
+              example: '2026-12-04T10:20:00.000-0300'
+            assignee:
+              type: string
+              nullable: true
+              description: Nombre visible del asignado (null si no tiene).
+              example: Santiago Perez
+            enlaceTicket:
+              type: string
+              description: URL navegable del ticket en Jira.
+              example: https://transbank.atlassian.net/browse/SERINCIPRU-123
     AdjuntosRequest:
       type: object
       required:

@@ -30,4 +30,4 @@ prc:
     host: "localhost"
     port: "8084"
     basePath: "/api/v1/incidentes"
-    responseTimeout: "30000"
+    responseTimeout: "300000"

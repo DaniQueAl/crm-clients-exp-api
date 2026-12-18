@@ -25,7 +25,7 @@ prc:
 
   inc:
     protocol: "HTTPS"
-    host: "url-api"
+    host: "incidentes-prc-api-dev-sv8bi0.ee5no5.usa-e1.cloudhub.io"
     port: "443"
     basePath: "/api/v1/incidentes"
     responseTimeout: "30000"

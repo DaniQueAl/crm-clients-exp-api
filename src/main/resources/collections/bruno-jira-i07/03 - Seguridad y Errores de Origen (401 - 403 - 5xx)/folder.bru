@@ -1,6 +1,6 @@
 meta {
   name: 03 - Seguridad y Errores de Origen (401 - 403 - 5xx)
-  seq: 3
+  seq: 4
 }
 
 docs {
@@ -9,7 +9,7 @@ docs {
       401 o 403, SIN invocar a Jira.
     - CA 5: falla o indisponibilidad de Jira -> error controlado segun el modelo
       estandar, SIN reintentos automaticos de creacion.
-
+  
   Nota sobre 5xx: los escenarios de falla/timeout de Jira no son provocables de
   forma determinista desde el consumidor. Los requests usan un payload valido y
   los tests validan la estructura del error SOLO si la respuesta es 5xx

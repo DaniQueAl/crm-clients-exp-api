@@ -37,7 +37,7 @@ http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/m
         <http:request-connection host="${prc.host}" port="${prc.port}" protocol="${prc.protocol}"/>
     </http:request-config>
     
-    <http:request-config name="prc-incidentes-resquest-config" doc:name="HTTP Request config" doc:id="9a180053-f577-4802-a226-ab447a5c117c" >
+    <http:request-config name="prc-incidentes-resquest-config" doc:name="HTTP Request config" doc:id="9a180053-f577-4802-a226-ab447a5c117c" responseTimeout="${prc.inc.responseTimeout}">
 		<http:request-connection host="${prc.inc.host}" port="${prc.inc.port}"/>
 	</http:request-config>
 

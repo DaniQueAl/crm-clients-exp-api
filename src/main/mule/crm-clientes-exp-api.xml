@@ -2,9 +2,9 @@
 <mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
     <!-- ===================== INBOUND (LISTENER / APIKIT) ===================== -->
     <http:listener-config name="crm-clientes-exp-api-httpListenerConfig" doc:name="crm-clientes-exp-api-httpListenerConfig">
-        <http:listener-connection host="${http.host}" port="${http.port}" protocol="${http.protocol}"/>
+        <http:listener-connection host="${http.host}" port="${http.port}" protocol="${http.protocol}" />
     </http:listener-config>
-    <apikit:config name="crm-clientes-exp-api-config" api="resource::ddfdeeae-2cff-4d57-883d-9b5717a18a24:crm-clientes-exp-api:1.0.1:oas:zip:crm-clientes-exp-api.yaml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <apikit:config name="crm-clientes-exp-api-config" api="resource::ddfdeeae-2cff-4d57-883d-9b5717a18a24:crm-clientes-exp-api:1.0.2:oas:zip:crm-clientes-exp-api.yaml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
     <!-- =====================                             ===================== -->
     <flow name="crm-clientes-exp-api-main">
         <http:listener config-ref="crm-clientes-exp-api-httpListenerConfig" path="/api/v1/*">
@@ -268,7 +268,7 @@ output application/json
                 <ee:set-variable variableName="rqDateTime"><![CDATA[#[now() as String {format: "yyyy-MM-dd'T'HH:mm:ss"}]]]></ee:set-variable>
             </ee:variables>
         </ee:transform>
-        <flow-ref name="post-adjuntos-handlerSub_Flow" doc:name="Handler adjuntos"/>
+        <flow-ref name="post-adjuntos-handlerSub_Flow" doc:name="Handler adjuntos" />
     </flow>
     <flow name="post:\incidentes:application\json:crm-clientes-exp-api-config">
         <ee:transform doc:name="Contexto de la transaccion">
@@ -277,6 +277,15 @@ output application/json
                 <ee:set-variable variableName="incidenteRequest"><![CDATA[#[payload]]]></ee:set-variable>
             </ee:variables>
         </ee:transform>
-        <flow-ref name="post-incidentes-handlerSub_Flow" doc:name="Handler incidentes"/>
+        <flow-ref name="post-incidentes-handlerSub_Flow" doc:name="Handler incidentes" />
+    </flow>
+    <flow name="get:\incidentes\(issueKey):crm-clientes-exp-api-config">
+        <ee:transform doc:name="Contexto de la transaccion">
+            <ee:variables>
+                <ee:set-variable variableName="issueKey">#[attributes.uriParams.'issueKey']</ee:set-variable>
+                <ee:set-variable variableName="rqDateTime"><![CDATA[#[now() as String {format: "yyyy-MM-dd'T'HH:mm:ss"}]]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <flow-ref name="get-incidente-handlerSub_Flow" doc:name="Handler consultar incidente" />
     </flow>
 </mule>

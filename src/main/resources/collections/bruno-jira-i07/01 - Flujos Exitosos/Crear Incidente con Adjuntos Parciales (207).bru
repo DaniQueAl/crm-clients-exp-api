@@ -1,7 +1,7 @@
 meta {
   name: Crear Incidente con Adjuntos Parciales (207)
   type: http
-  seq: 3
+  seq: 4
 }
 
 post {
@@ -57,9 +57,9 @@ tests {
   test("status 207", function () {
     expect(res.getStatus()).to.equal(207);
   });
-
+  
   const body = res.getBody();
-
+  
   test("estructura meta", function () {
     expect(body).to.have.property("meta");
     expect(body.meta).to.have.property("_msgId");
@@ -67,13 +67,13 @@ tests {
     expect(body.meta).to.have.property("_transactionId");
     expect(body.meta).to.have.property("_version");
   });
-
+  
   test("ticket creado a pesar del fallo parcial", function () {
     expect(body.data).to.have.property("issueKey");
     expect(body.data.issueKey).to.match(/^[A-Za-z][A-Za-z0-9]*-[0-9]+$/);
     expect(body.data).to.have.property("issueId");
   });
-
+  
   test("estado individual por adjunto", function () {
     expect(body.data.adjuntos).to.be.an("array").that.has.lengthOf(2);
     const adjuntoInvalido = body.data.adjuntos.find(function (adjunto) {
@@ -83,7 +83,7 @@ tests {
     expect(adjuntoInvalido.estado).to.equal("ERROR");
     expect(adjuntoInvalido).to.have.property("detalle").that.is.not.empty;
   });
-
+  
   test("header X-Correlation-ID", function () {
     expect(res.getHeader("x-correlation-id")).to.not.be.empty;
   });
@@ -92,16 +92,16 @@ tests {
 docs {
   CA 3 (NCS-387): el ticket se crea en Jira (issueKey generado) pero al menos un
   adjunto falla -> HTTP 207 Multi-Status con el estado individual de cada archivo.
-
+  
   Estrategia del caso de prueba: se envian 2 adjuntos, el segundo usa un
   contentVersionId inexistente en Salesforce para forzar el estado ERROR.
   La respuesta debe incluir el array data.adjuntos con:
     - estado: OK | ERROR por cada archivo
     - detalle: descripcion del fallo cuando estado = ERROR
-
+  
   El script post-response guarda el issueKey igualmente (el ticket existe) para
   poder reenviar solo el adjunto fallido con "Subir Adjunto a Incidente (201)".
-
+  
   NOTA: si el backend valida los contentVersionId ANTES de crear el ticket y
   responde 400/422, ajustar el contentVersionId invalido por uno real que falle
   en la carga hacia Jira (ej. archivo que supere el tamano maximo, punto abierto

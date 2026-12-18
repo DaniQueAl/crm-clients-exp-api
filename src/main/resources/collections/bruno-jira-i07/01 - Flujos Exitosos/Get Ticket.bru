@@ -1,0 +1,21 @@
+meta {
+  name: Get Ticket
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/incidentes/{{issue_key}}?fields=status,resolution,resolutiondate,updated,assignee
+  body: none
+  auth: inherit
+}
+
+params:query {
+  fields: status,resolution,resolutiondate,updated,assignee
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

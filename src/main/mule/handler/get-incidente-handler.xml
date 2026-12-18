@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<!--
+	    HANDLER I-07.op3 (EXP): GET /incidentes/{issueKey}.
+	    La EXP consulta el ticket via incidentes-prc-api, que a su vez consulta
+	    jira-sys-api. La respuesta de la PRC (200 o error estandar {meta, errors[]})
+	    se propaga tal cual al consumidor (Salesforce). SIN reintentos: consulta.
+	-->
+	<sub-flow name="get-incidente-handlerSub_Flow">
+		<flow-ref name="get-incidente-clientSub_Flow" doc:name="incidentes-prc-api consultar ticket"/>
+		<set-variable variableName="httpStatus" value="#[attributes.statusCode default 500]" doc:name="httpStatus"/>
+	</sub-flow>
+</mule>
